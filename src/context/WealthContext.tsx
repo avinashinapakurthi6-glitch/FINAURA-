@@ -118,7 +118,8 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // Signed out: reset dashboard to default fallback/mock values
       setBalance(245000);
       setInvestments(820000);
-      setTransactions(FALLBACK_TRANSACTIONS);      setGoals(FALLBACK_GOALS);
+      setTransactions(FALLBACK_TRANSACTIONS);
+      setGoals(FALLBACK_GOALS);
       setChallenges(FALLBACK_CHALLENGES);
       setStreakDays(18);
       setBadges(['Early Adopter', 'Obsidian Saver']);
@@ -237,7 +238,8 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         title: 'Subscription Waste Detected',
         message: `Three potentially unused subscription services (Netflix, Youtube Premium, Canva Pro) are active. You could save Rs. 4,837 monthly.`,
         date: '2026-06-27',
-      });    }
+      });
+    }
 
     if (carbonScore < 60) {
       list.push({
@@ -471,7 +473,8 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }}
     >
       {children}
-    </WealthContext.Provider>  );
+    </WealthContext.Provider>
+    );
 };
 
 export const useWealth = () => {
