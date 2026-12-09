@@ -42,7 +42,8 @@ export const AuthView: React.FC = () => {
   const [maritalStatus, setMaritalStatus] = useState('Single');
   const [dependents, setDependents] = useState('0');
   const [signupEmail, setSignupEmail] = useState('');
-  const [signupMobile, setSignupMobile] = useState('');\n  const [signupPassword, setSignupPassword] = useState('');
+  const [signupMobile, setSignupMobile] = useState('');
+  const [signupPassword, setSignupPassword] = useState('');
 
   // Onboarding Carousel states
   const [carouselIndex, setCarouselIndex] = useState(0);
