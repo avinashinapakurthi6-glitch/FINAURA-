@@ -51,7 +51,7 @@ interface WealthContextProps {
   addGoal: (goal: Omit<Goal, 'id' | 'currentAmount' | 'monthlyContribution'>) => void;
   updateGoalAmount: (id: string, amount: number) => void;
   deleteGoal: (id: string) => void;
-  addTransaction: (tx: Omit<Transaction, 'id'>) => void;
+  addTransaction: (tx: Omit<Transaction, 'id'>) => void;\n  addTransactions: (txs: Omit<Transaction, 'id'>[]) => void;
   dismissAlert: (id: string) => void;
   joinChallenge: (challenge: Challenge) => void;
   completeChallenge: (id: string) => void;
@@ -347,145 +347,36 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   };
 
-  const addTransaction = (tx: Omit<Transaction, 'id'>) => {
-    const newTx: Transaction = {
+  const addTransactions = (txs: Omit<Transaction, 'id'>[]) => {
+    if (!txs.length) return;
+    const createdAt = Date.now();
+    const newTransactions: Transaction[] = txs.map((tx, index) => ({
       ...tx,
-      id: `tx-${Date.now()}`,
-    };
-    setTransactions((prev) => {
-      const updated = [newTx, ...prev];
+      id: `tx-${createdAt}-${index}`,
+    }));
+    setTransactions(prev => {
+      const updated = [...newTransactions, ...prev];
       persistToFirestore({ transactions: updated });
       return updated;
     });
-
-    if (tx.type === 'income') {
-      setBalance((prev) => {
-        const newBal = prev + tx.amount;
-        if (uid) saveFinancials(uid, newBal, investments).catch(console.error);
-        return newBal;
+    const incomeDelta = txs.filter(tx => tx.type === 'income').reduce((total, tx) => total + tx.amount, 0);
+    const expenseDelta = txs.filter(tx => tx.type === 'expense').reduce((total, tx) => total + tx.amount, 0);
+    const investmentDelta = txs.filter(tx => tx.type === 'investment').reduce((total, tx) => total + tx.amount, 0);
+    if (incomeDelta || expenseDelta) {
+      setBalance(prev => {
+        const next = prev + incomeDelta - expenseDelta;
+        if (uid) saveFinancials(uid, next, investments).catch(console.error);
+        return next;
       });
-    } else if (tx.type === 'expense') {
-      setBalance((prev) => {
-        const newBal = prev - tx.amount;
-        if (uid) saveFinancials(uid, newBal, investments).catch(console.error);
-        return newBal;
-      });
-    } else if (tx.type === 'investment') {
-      setInvestments((prev) => {
-        const newInv = prev + tx.amount;
-        if (uid) saveFinancials(uid, balance, newInv).catch(console.error);
-        return newInv;
+    }
+    if (investmentDelta) {
+      setInvestments(prev => {
+        const next = prev + investmentDelta;
+        if (uid) saveFinancials(uid, balance + incomeDelta - expenseDelta, next).catch(console.error);
+        return next;
       });
     }
   };
 
-  const dismissAlert = (id: string) => {
-    setAlerts((prev) => prev.filter((a) => a.id !== id));
-  };
+  const addTransaction = (tx: Omit<Transaction, 'id'>) => addTransactions([tx]);
 
-  const joinChallenge = (challenge: Challenge) => {
-    setChallenges((prev) => {
-      const updated = [...prev, challenge];
-      persistToFirestore({ challenges: updated });
-      return updated;
-    });
-  };
-
-  const completeChallenge = (id: string) => {
-    setChallenges((prev) => {
-      const updated = prev.map((c) => {
-        if (c.id === id && !c.isCompleted) {
-          setStreakDays(s => {
-            const next = s + 1;
-            if (uid) saveStreakAndBadges(uid, next, badges).catch(console.error);
-            return next;
-          });
-          setBadges(b => {
-            const next = [...new Set([...b, 'Challenge Conqueror'])];
-            if (uid) saveStreakAndBadges(uid, streakDays + 1, next).catch(console.error);
-            return next;
-          });
-          return { ...c, isCompleted: true };
-        }
-        return c;
-      });
-      persistToFirestore({ challenges: updated });
-      return updated;
-    });
-  };
-
-  const incrementStreak = () => {
-    setStreakDays((prev) => {
-      const next = prev + 1;
-      if (next === 20) {
-        setBadges((prevBadges) => {
-          const nextBadges = [...new Set([...prevBadges, 'Streak Master'])];
-          if (uid) saveStreakAndBadges(uid, next, nextBadges).catch(console.error);
-          return nextBadges;
-        });
-      } else {
-        if (uid) saveStreakAndBadges(uid, next, badges).catch(console.error);
-      }
-      return next;
-    });
-  };
-
-  const resetAllData = () => {
-    setBalance(245000);
-    setInvestments(820000);
-    setTransactions(FALLBACK_TRANSACTIONS);
-    setGoals(FALLBACK_GOALS);
-    setChallenges(FALLBACK_CHALLENGES);
-    setStreakDays(18);
-    setBadges(['Early Adopter', 'Obsidian Saver']);
-
-    if (uid) {
-      resetUserData(uid).catch(console.error);
-    }
-  };
-
-  return (
-    <WealthContext.Provider
-      value={{
-        balance,
-        investments,
-        monthlySavings,
-        monthlyExpenses,
-        netWorth,
-        emergencyFund,
-        wealthHealthScore,
-        wealthHealthCategory,
-        wealthHealthSuggestions,
-        transactions,
-        goals,
-        alerts,
-        challenges,
-        streakDays,
-        carbonScore,
-        badges,
-        geminiApiKey,
-        isDataLoading,
-        setGeminiApiKey,
-        addGoal,
-        updateGoalAmount,
-        deleteGoal,
-        addTransaction,
-        dismissAlert,
-        joinChallenge,
-        completeChallenge,
-        incrementStreak,
-        resetAllData,
-      }}
-    >
-      {children}
-    </WealthContext.Provider>
-  );
-};
-
-export const useWealth = () => {
-  const context = useContext(WealthContext);
-  if (!context) {
-    throw new Error('useWealth must be used within a WealthProvider');
-  }
-  return context;
-};
