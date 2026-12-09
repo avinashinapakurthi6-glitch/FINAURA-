@@ -30,7 +30,6 @@ interface Message {
 export const AIAdvisorView: React.FC = () => {
   const { user } = useAuth();
   const wealthContext = useWealth();
-  const { geminiApiKey } = wealthContext;
   const { language } = useLanguage();
 
   const [messages, setMessages] = useState<Message[]>([
@@ -213,8 +212,7 @@ export const AIAdvisorView: React.FC = () => {
           wealthHealthScore: wealthContext.wealthHealthScore,
           emergencyFund: wealthContext.emergencyFund,
           language: language
-        },
-        geminiApiKey
+        }
       );
 
       const aiMsg: Message = {
@@ -515,7 +513,7 @@ export const AIAdvisorView: React.FC = () => {
             <div className="flex justify-between border-b border-white/5 pb-1.5">
               <span>Response Mode</span>
               <span className="text-cyber-green font-bold flex items-center gap-1">
-                {geminiApiKey ? 'Live API Connected' : 'Simulated Sandbox'}
+                Server-side AI
               </span>
             </div>
             <div className="flex justify-between">
