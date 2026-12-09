@@ -78,6 +78,7 @@ export function parseTransactionCsv(csv: string): ImportResult {
     const type: Transaction['type'] = creditCol >= 0 || debitCol >= 0
       ? ((parseAmount(cells[creditCol] || '0') || 0) > 0 ? 'income' : 'expense')
       : /invest|sip|mutual fund/.test(typeText) ? 'investment'
+      : /invest|sip|mutual fund/.test(description.toLowerCase()) ? 'investment'
       : /credit|salary|income|deposit/.test(typeText) ? 'income'
       : 'expense';
     amount = Math.abs(amount);
