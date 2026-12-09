@@ -6,6 +6,7 @@ import {
   signInWithPopup,
   signOut,
   updateProfile,
+  getIdTokenResult,
   type User as FirebaseUser,
 } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
@@ -36,7 +37,7 @@ interface AuthContextProps {
   googleSignIn: () => Promise<boolean>;
   otpRequest: (mobile: string) => Promise<string>;
   otpVerify: (mobile: string, code: string) => Promise<boolean>;
-  signup: (details: UserDetails) => Promise<boolean>;
+  signup: (details: UserDetails, password: string) => Promise<boolean>;
   biometricLogin: () => Promise<boolean>;
   enableBiometrics: () => void;
   logout: () => void;
@@ -48,7 +49,8 @@ const AuthContext = createContext<AuthContextProps | undefined>(undefined);
 // Helper to map Firebase user to our UserDetails
 function firebaseUserToDetails(fbUser: FirebaseUser, extra?: Partial<UserDetails>): UserDetails {
   const email = fbUser.email || '';
-  const isAdmin = email.toLowerCase() === 'admin@finaura.ai';
+  // Admin access must be assigned through a trusted Firebase custom claim.
+  const isAdmin = false;
   return {
     fullName: fbUser.displayName || extra?.fullName || (isAdmin ? 'System Administrator' : fbUser.email?.split('@')[0]) || 'User',
     age: extra?.age || 30,
@@ -77,12 +79,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Listen to Firebase auth state changes
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       if (fbUser) {
         // User is signed in
-        const storedExtra = localStorage.getItem('finaura_user_extra');
+        const storedExtra = localStorage.getItem(`finaura_user_extra_${fbUser.uid}`);
         const extra = storedExtra ? JSON.parse(storedExtra) : {};
-        const userDetails = firebaseUserToDetails(fbUser, extra);
+        const userDetails = await firebaseUserToDetailsWithClaims(fbUser, extra);
         setUser(userDetails);
         setFirebaseUser(fbUser);
         setIsAuthenticated(true);
@@ -101,30 +103,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, pass: string): Promise<boolean> => {
     try {
       const result = await signInWithEmailAndPassword(auth, email, pass);
-      const userDetails = firebaseUserToDetails(result.user);
+      const userDetails = await firebaseUserToDetailsWithClaims(result.user);
       setUser(userDetails);
       setFirebaseUser(result.user);
       setIsAuthenticated(true);
       return true;
     } catch (error: any) {
-      // Auto-create admin account if it doesn't exist yet
-      if (email.toLowerCase() === 'admin@finaura.ai') {
-        try {
-          const registerResult = await createUserWithEmailAndPassword(auth, email, pass);
-          await updateProfile(registerResult.user, { displayName: 'System Administrator' });
-          const userDetails = firebaseUserToDetails(registerResult.user);
-          setUser(userDetails);
-          setFirebaseUser(registerResult.user);
-          setIsAuthenticated(true);
-          return true;
-        } catch (regError: any) {
-          if (regError.code === 'auth/email-already-in-use') {
-            // Admin already exists, so it's a wrong password error
-            throw error;
-          }
-          console.error('Failed to auto-register admin:', regError);
-        }
-      }
       console.error('Login error:', error.message);
       throw error;
     }
@@ -176,7 +160,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Email / Password Signup via Firebase
-  const signup = async (details: UserDetails): Promise<boolean> => {
+  const signup = async (details: UserDetails, password: string): Promise<boolean> => {
     try {
       // If we have a Firebase user (already authenticated), just update the profile
       if (firebaseUser) {
@@ -192,15 +176,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await updateProfile(firebaseUser, { displayName: details.fullName });
 
         // Store extra details locally (age, income, etc. that Firebase Auth doesn't store)
-        localStorage.setItem('finaura_user_extra', JSON.stringify(completeUser));
+        localStorage.setItem(`finaura_user_extra_${firebaseUser.uid}`, JSON.stringify(completeUser));
 
         setUser(completeUser);
         return true;
       }
 
-      // New signup — create account with email/password
-      // Use the email from details; password is the email + default (for hackathon demo)
-      const result = await createUserWithEmailAndPassword(auth, details.email, 'Finaura@123');
+      // New signup — use the password explicitly chosen by the user.
+      if (password.length < 8) throw new Error('Password must be at least 8 characters.');
+      const result = await createUserWithEmailAndPassword(auth, details.email, password);
 
       await updateProfile(result.user, { displayName: details.fullName });
 
@@ -211,7 +195,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         uid: result.user.uid,
       };
 
-      localStorage.setItem('finaura_user_extra', JSON.stringify(completeUser));
+      localStorage.setItem(`finaura_user_extra_${result.user.uid}`, JSON.stringify(completeUser));
 
       setUser(completeUser);
       setFirebaseUser(result.user);
@@ -228,7 +212,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await new Promise((resolve) => setTimeout(resolve, 800));
     // If Firebase has a current user, re-authenticate
     if (auth.currentUser) {
-      const userDetails = firebaseUserToDetails(auth.currentUser);
+      const userDetails = await firebaseUserToDetailsWithClaims(auth.currentUser);
       setUser(userDetails);
       setFirebaseUser(auth.currentUser);
       setIsAuthenticated(true);
@@ -243,11 +227,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    const uid = auth.currentUser?.uid;
     signOut(auth).then(() => {
       setUser(null);
       setFirebaseUser(null);
       setIsAuthenticated(false);
-      localStorage.removeItem('finaura_user_extra');
+      if (uid) localStorage.removeItem(`finaura_user_extra_${uid}`);
     });
   };
 

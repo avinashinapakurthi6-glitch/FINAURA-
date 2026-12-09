@@ -42,7 +42,7 @@ export const AuthView: React.FC = () => {
   const [maritalStatus, setMaritalStatus] = useState('Single');
   const [dependents, setDependents] = useState('0');
   const [signupEmail, setSignupEmail] = useState('');
-  const [signupMobile, setSignupMobile] = useState('');
+  const [signupMobile, setSignupMobile] = useState('');\n  const [signupPassword, setSignupPassword] = useState('');
 
   // Onboarding Carousel states
   const [carouselIndex, setCarouselIndex] = useState(0);
@@ -152,8 +152,8 @@ export const AuthView: React.FC = () => {
       return;
     }
 
-    if (!occupation || !annualIncome) {
-      setAuthError('Please provide income and occupation.');
+    if (!occupation || !annualIncome || signupPassword.length < 8) {
+      setAuthError('Please provide income, occupation, and a password of at least 8 characters.');
       return;
     }
 
@@ -176,7 +176,7 @@ export const AuthView: React.FC = () => {
         mobile: signupMobile,
         riskProfile,
         riskScore: baseScore
-      });
+      }, signupPassword);
 
       if (!success) setAuthError('Registration failed. Try again.');
     } catch (error: any) {
@@ -335,6 +335,10 @@ export const AuthView: React.FC = () => {
               {/* Email Form */}
               {loginMethod === 'email' && (
                 <form onSubmit={handleLogin} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Create Password (minimum 8 characters)</label>
+                    <input type="password" value={signupPassword} onChange={e => setSignupPassword(e.target.value)} minLength={8} autoComplete="new-password" required placeholder="Create a strong password" className="w-full glass-input" />
+                  </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Email Address</label>
                     <input
