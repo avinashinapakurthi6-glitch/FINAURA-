@@ -78,7 +78,7 @@ const FALLBACK_TRANSACTIONS: Transaction[] = [
   { id: 'tx-13', date: '2026-06-22', description: 'Udemy React Course', category: 'Education', amount: 499, type: 'expense', carbonScore: 95 },
   { id: 'tx-14', date: '2026-06-24', description: 'Zerodha Equity Buy', category: 'Investments', amount: 15000, type: 'investment', carbonScore: 95 },
   { id: 'tx-15', date: '2026-06-25', description: 'Youtube Premium', category: 'Entertainment', amount: 189, type: 'expense', isRecurring: true, carbonScore: 85 },
-  { id: 'tx-16', date: '2026-06-26', description: 'Canva Pro Yearly', category: 'Entertainment', amount: 3999, type: 'expense', isRecurring: true, carbonScore: 90 },
+  { id: 'tx-16', date: new Date().toISOString().slice(0, 10), description: 'Canva Pro Yearly', category: 'Entertainment', amount: 3999, type: 'expense', isRecurring: true, carbonScore: 90 },
 ];
 
 const FALLBACK_GOALS: Goal[] = [
@@ -190,11 +190,11 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const investmentSum = transactions.filter(t => t.type === 'investment').reduce((acc, t) => acc + t.amount, 0);
 
   const monthlyExpenses = transactions
-    .filter(t => t.type === 'expense' && t.date.startsWith('2026-06'))
+    .filter(t => t.type === 'expense' && t.date.startsWith(new Date().toISOString().slice(0, 7)))
     .reduce((sum, t) => sum + t.amount, 0);
 
   const monthlySavings = transactions
-    .filter(t => t.type === 'income' && t.date.startsWith('2026-06'))
+    .filter(t => t.type === 'income' && t.date.startsWith(new Date().toISOString().slice(0, 7)))
     .reduce((sum, t) => sum + t.amount, 0) - monthlyExpenses;
 
   const netWorth = balance + investments;
@@ -214,7 +214,7 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         type: 'warning',
         title: 'Idle Money Alert',
         message: `You have Rs. ${balance.toLocaleString('en-IN')} idle in your savings account. Move it to liquid funds to yield 6.5% interest.`,
-        date: '2026-06-29',
+        date: new Date().toISOString().slice(0, 10),
       });
     }
 
@@ -225,7 +225,7 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         type: 'warning',
         title: 'Low Emergency Fund Buffer',
         message: `Your emergency fund of Rs. ${emergencyFund.toLocaleString('en-IN')} covers only ${monthsCovered} months of expenses. Recommended: 6 months.`,
-        date: '2026-06-28',
+        date: new Date().toISOString().slice(0, 10),
       });
     }
 
@@ -236,7 +236,7 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         type: 'info',
         title: 'Subscription Waste Detected',
         message: `Three potentially unused subscription services (Netflix, Youtube Premium, Canva Pro) are active. You could save Rs. 4,837 monthly.`,
-        date: '2026-06-27',
+        date: new Date().toISOString().slice(0, 10),
       });
     }
 
@@ -246,7 +246,7 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         type: 'warning',
         title: 'High Carbon Footprint Spending',
         message: `Your spending carbon score is ${carbonScore}/100. Reduce online delivery and taxi emissions to unlock the 'Eco-Saver' badge.`,
-        date: '2026-06-26',
+        date: new Date().toISOString().slice(0, 10),
       });
     }
 
