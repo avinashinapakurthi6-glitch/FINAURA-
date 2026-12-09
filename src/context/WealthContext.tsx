@@ -51,7 +51,8 @@ interface WealthContextProps {
   addGoal: (goal: Omit<Goal, 'id' | 'currentAmount' | 'monthlyContribution'>) => void;
   updateGoalAmount: (id: string, amount: number) => void;
   deleteGoal: (id: string) => void;
-  addTransaction: (tx: Omit<Transaction, 'id'>) => void;\n  addTransactions: (txs: Omit<Transaction, 'id'>[]) => void;
+  addTransaction: (tx: Omit<Transaction, 'id'>) => void;
+  addTransactions: (txs: Omit<Transaction, 'id'>[]) => void;
   dismissAlert: (id: string) => void;
   joinChallenge: (challenge: Challenge) => void;
   completeChallenge: (id: string) => void;
@@ -78,7 +79,7 @@ const FALLBACK_TRANSACTIONS: Transaction[] = [
   { id: 'tx-13', date: '2026-06-22', description: 'Udemy React Course', category: 'Education', amount: 499, type: 'expense', carbonScore: 95 },
   { id: 'tx-14', date: '2026-06-24', description: 'Zerodha Equity Buy', category: 'Investments', amount: 15000, type: 'investment', carbonScore: 95 },
   { id: 'tx-15', date: '2026-06-25', description: 'Youtube Premium', category: 'Entertainment', amount: 189, type: 'expense', isRecurring: true, carbonScore: 85 },
-  { id: 'tx-16', date: new Date().toISOString().slice(0, 10), description: 'Canva Pro Yearly', category: 'Entertainment', amount: 3999, type: 'expense', isRecurring: true, carbonScore: 90 },
+  { id: 'tx-16', date: '2026-06-26', description: 'Canva Pro Yearly', category: 'Entertainment', amount: 3999, type: 'expense', isRecurring: true, carbonScore: 90 },
 ];
 
 const FALLBACK_GOALS: Goal[] = [
@@ -117,8 +118,7 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // Signed out: reset dashboard to default fallback/mock values
       setBalance(245000);
       setInvestments(820000);
-      setTransactions(FALLBACK_TRANSACTIONS);
-      setGoals(FALLBACK_GOALS);
+      setTransactions(FALLBACK_TRANSACTIONS);      setGoals(FALLBACK_GOALS);
       setChallenges(FALLBACK_CHALLENGES);
       setStreakDays(18);
       setBadges(['Early Adopter', 'Obsidian Saver']);
@@ -214,7 +214,7 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         type: 'warning',
         title: 'Idle Money Alert',
         message: `You have Rs. ${balance.toLocaleString('en-IN')} idle in your savings account. Move it to liquid funds to yield 6.5% interest.`,
-        date: new Date().toISOString().slice(0, 10),
+        date: '2026-06-29',
       });
     }
 
@@ -225,7 +225,7 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         type: 'warning',
         title: 'Low Emergency Fund Buffer',
         message: `Your emergency fund of Rs. ${emergencyFund.toLocaleString('en-IN')} covers only ${monthsCovered} months of expenses. Recommended: 6 months.`,
-        date: new Date().toISOString().slice(0, 10),
+        date: '2026-06-28',
       });
     }
 
@@ -236,9 +236,8 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         type: 'info',
         title: 'Subscription Waste Detected',
         message: `Three potentially unused subscription services (Netflix, Youtube Premium, Canva Pro) are active. You could save Rs. 4,837 monthly.`,
-        date: new Date().toISOString().slice(0, 10),
-      });
-    }
+        date: '2026-06-27',
+      });    }
 
     if (carbonScore < 60) {
       list.push({
@@ -246,7 +245,7 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         type: 'warning',
         title: 'High Carbon Footprint Spending',
         message: `Your spending carbon score is ${carbonScore}/100. Reduce online delivery and taxi emissions to unlock the 'Eco-Saver' badge.`,
-        date: new Date().toISOString().slice(0, 10),
+        date: '2026-06-26',
       });
     }
 
@@ -349,34 +348,136 @@ export const WealthProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const addTransactions = (txs: Omit<Transaction, 'id'>[]) => {
     if (!txs.length) return;
-    const createdAt = Date.now();
+    const timestamp = Date.now();
     const newTransactions: Transaction[] = txs.map((tx, index) => ({
       ...tx,
-      id: `tx-${createdAt}-${index}`,
+      id: `tx-${timestamp}-${index}`,
     }));
-    setTransactions(prev => {
+    setTransactions((prev) => {
       const updated = [...newTransactions, ...prev];
       persistToFirestore({ transactions: updated });
       return updated;
     });
-    const incomeDelta = txs.filter(tx => tx.type === 'income').reduce((total, tx) => total + tx.amount, 0);
-    const expenseDelta = txs.filter(tx => tx.type === 'expense').reduce((total, tx) => total + tx.amount, 0);
-    const investmentDelta = txs.filter(tx => tx.type === 'investment').reduce((total, tx) => total + tx.amount, 0);
-    if (incomeDelta || expenseDelta) {
-      setBalance(prev => {
-        const next = prev + incomeDelta - expenseDelta;
-        if (uid) saveFinancials(uid, next, investments).catch(console.error);
-        return next;
-      });
-    }
-    if (investmentDelta) {
-      setInvestments(prev => {
-        const next = prev + investmentDelta;
-        if (uid) saveFinancials(uid, balance + incomeDelta - expenseDelta, next).catch(console.error);
-        return next;
-      });
-    }
+
+    const incomeDelta = txs.filter(tx => tx.type === 'income').reduce((sum, tx) => sum + tx.amount, 0);
+    const expenseDelta = txs.filter(tx => tx.type === 'expense').reduce((sum, tx) => sum + tx.amount, 0);
+    const investmentDelta = txs.filter(tx => tx.type === 'investment').reduce((sum, tx) => sum + tx.amount, 0);
+    const nextBalance = balance + incomeDelta - expenseDelta;
+    const nextInvestments = investments + investmentDelta;
+    setBalance(nextBalance);
+    setInvestments(nextInvestments);
+    if (uid) saveFinancials(uid, nextBalance, nextInvestments).catch(console.error);
   };
 
   const addTransaction = (tx: Omit<Transaction, 'id'>) => addTransactions([tx]);
 
+  const dismissAlert = (id: string) => {
+    setAlerts((prev) => prev.filter((a) => a.id !== id));
+  };
+
+  const joinChallenge = (challenge: Challenge) => {
+    setChallenges((prev) => {
+      const updated = [...prev, challenge];
+      persistToFirestore({ challenges: updated });
+      return updated;
+    });
+  };
+
+  const completeChallenge = (id: string) => {
+    setChallenges((prev) => {
+      const updated = prev.map((c) => {
+        if (c.id === id && !c.isCompleted) {
+          setStreakDays(s => {
+            const next = s + 1;
+            if (uid) saveStreakAndBadges(uid, next, badges).catch(console.error);
+            return next;
+          });
+          setBadges(b => {
+            const next = [...new Set([...b, 'Challenge Conqueror'])];
+            if (uid) saveStreakAndBadges(uid, streakDays + 1, next).catch(console.error);
+            return next;
+          });
+          return { ...c, isCompleted: true };
+        }
+        return c;
+      });
+      persistToFirestore({ challenges: updated });
+      return updated;
+    });
+  };
+
+  const incrementStreak = () => {
+    setStreakDays((prev) => {
+      const next = prev + 1;
+      if (next === 20) {
+        setBadges((prevBadges) => {
+          const nextBadges = [...new Set([...prevBadges, 'Streak Master'])];
+          if (uid) saveStreakAndBadges(uid, next, nextBadges).catch(console.error);
+          return nextBadges;
+        });
+      } else {
+        if (uid) saveStreakAndBadges(uid, next, badges).catch(console.error);
+      }
+      return next;
+    });
+  };
+
+  const resetAllData = () => {
+    setBalance(245000);
+    setInvestments(820000);
+    setTransactions(FALLBACK_TRANSACTIONS);
+    setGoals(FALLBACK_GOALS);
+    setChallenges(FALLBACK_CHALLENGES);
+    setStreakDays(18);
+    setBadges(['Early Adopter', 'Obsidian Saver']);
+
+    if (uid) {
+      resetUserData(uid).catch(console.error);
+    }
+  };
+
+  return (
+    <WealthContext.Provider
+      value={{
+        balance,
+        investments,
+        monthlySavings,
+        monthlyExpenses,
+        netWorth,
+        emergencyFund,
+        wealthHealthScore,
+        wealthHealthCategory,
+        wealthHealthSuggestions,
+        transactions,
+        goals,
+        alerts,
+        challenges,
+        streakDays,
+        carbonScore,
+        badges,
+        geminiApiKey,
+        isDataLoading,
+        setGeminiApiKey,
+        addGoal,
+        updateGoalAmount,
+        deleteGoal,
+        addTransaction,
+        addTransactions,
+        dismissAlert,
+        joinChallenge,
+        completeChallenge,
+        incrementStreak,
+        resetAllData,
+      }}
+    >
+      {children}
+    </WealthContext.Provider>  );
+};
+
+export const useWealth = () => {
+  const context = useContext(WealthContext);
+  if (!context) {
+    throw new Error('useWealth must be used within a WealthProvider');
+  }
+  return context;
+};
