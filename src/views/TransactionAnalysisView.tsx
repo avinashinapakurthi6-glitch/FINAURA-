@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { findDuplicateTransactions, parseTransactionCsv } from '../utils/transactionImport';
 
 export const TransactionAnalysisView: React.FC = () => {
-  const { transactions, addTransaction } = useWealth();
+  const { transactions, addTransactions } = useWealth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState<{ added: number; duplicates: number; issues: string[]; categoryTotals: { name: string; amount: number }[]; unusual: string[] } | null>(null);
@@ -31,7 +31,7 @@ export const TransactionAnalysisView: React.FC = () => {
         setResult({ added: 0, duplicates: parsed.transactions.length, issues: parsed.issues.map(i => `Row ${i.row}: ${i.message}`), categoryTotals: [], unusual: [] });
         return;
       }
-      unique.forEach(addTransaction);
+      addTransactions(unique);
       const totals = new Map<string, number>();
       unique.filter(t => t.type === 'expense').forEach(t => totals.set(t.category, (totals.get(t.category) || 0) + t.amount));
       const categoryTotals = [...totals.entries()].map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
