@@ -80,7 +80,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
       if (fbUser) {
         // User is signed in
-        const storedExtra = localStorage.getItem('finaura_user_extra');
+        const storedExtra = localStorage.getItem(`finaura_user_extra_${fbUser.uid}`);
         const extra = storedExtra ? JSON.parse(storedExtra) : {};
         const userDetails = firebaseUserToDetails(fbUser, extra);
         setUser(userDetails);
@@ -174,7 +174,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await updateProfile(firebaseUser, { displayName: details.fullName });
 
         // Store extra details locally (age, income, etc. that Firebase Auth doesn't store)
-        localStorage.setItem('finaura_user_extra', JSON.stringify(completeUser));
+        localStorage.setItem(`finaura_user_extra_${firebaseUser.uid}`, JSON.stringify(completeUser));
 
         setUser(completeUser);
         return true;
@@ -193,7 +193,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         uid: result.user.uid,
       };
 
-      localStorage.setItem('finaura_user_extra', JSON.stringify(completeUser));
+      localStorage.setItem(`finaura_user_extra_${result.user.uid}`, JSON.stringify(completeUser));
 
       setUser(completeUser);
       setFirebaseUser(result.user);
