@@ -6,9 +6,9 @@ export interface ImportResult { transactions: Omit<Transaction, 'id'>[]; issues:
 const normalizeDate = (value: string): string | null => {
   const raw = value.trim();
   if (!raw) return null;
-  const iso = raw.match(/^(\\d{4})[-/](\\d{1,2})[-/](\\d{1,2})$/);
+  const iso = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
   if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
-  const local = raw.match(/^(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})$/);
+  const local = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
   if (local) return `${local[3]}-${local[2].padStart(2, '0')}-${local[1].padStart(2, '0')}`;
   const parsed = new Date(raw);
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
@@ -44,11 +44,11 @@ const categoryFor = (description: string): string => {
 
 export function parseTransactionCsv(csv: string): ImportResult {
   const issues: ImportIssue[] = [];
-  const clean = csv.replace(/^\\uFEFF/, '').trim();
+  const clean = csv.replace(/^\uFEFF/, '').trim();
   if (!clean) return { transactions: [], issues: [{ row: 0, message: 'The file is empty.' }] };
-  const firstLine = clean.split(/\\r?\\n/, 1)[0];
-  const delimiter = [',', ';', '\\t'].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
-  const rows = clean.split(/\\r?\\n/).filter(line => line.trim());
+  const firstLine = clean.split(/\r?\n/, 1)[0];
+  const delimiter = [',', ';', '\t'].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
+  const rows = clean.split(/\r?\n/).filter(line => line.trim());
   const headers = splitCsvLine(rows[0], delimiter).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
   const find = (...names: string[]) => headers.findIndex(h => names.includes(h));
   const dateCol = find('date', 'transactiondate', 'valuedate', 'posteddate');
@@ -67,7 +67,7 @@ export function parseTransactionCsv(csv: string): ImportResult {
     const cells = splitCsvLine(line, delimiter);
     const date = normalizeDate(cells[dateCol] || '');
     const description = (cells[descCol] || '').trim();
-    const parseAmount = (value: string) => Number(value.replace(/[₹,\\s]/g, '').replace(/[()]/g, match => match === '(' ? '-' : ''));
+    const parseAmount = (value: string) => Number(value.replace(/[₹,\s]/g, '').replace(/[()]/g, match => match === '(' ? '-' : ''));
     let amount = amountCol >= 0 ? parseAmount(cells[amountCol] || '') : 0;
     if (amountCol < 0) {
       const debit = parseAmount(cells[debitCol] || '0') || 0;
