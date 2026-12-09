@@ -49,7 +49,8 @@ const AuthContext = createContext<AuthContextProps | undefined>(undefined);
 // Helper to map Firebase user to our UserDetails
 function firebaseUserToDetails(fbUser: FirebaseUser, extra?: Partial<UserDetails>): UserDetails {
   const email = fbUser.email || '';
-  // Admin access must be assigned through a trusted Firebase custom claim.\n  const isAdmin = false;
+  // Admin access must be assigned through a trusted Firebase custom claim.
+  const isAdmin = false;
   return {
     fullName: fbUser.displayName || extra?.fullName || (isAdmin ? 'System Administrator' : fbUser.email?.split('@')[0]) || 'User',
     age: extra?.age || 30,
@@ -226,7 +227,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
-    const uid = auth.currentUser?.uid;\n    signOut(auth).then(() => {
+    const uid = auth.currentUser?.uid;
+    signOut(auth).then(() => {
       setUser(null);
       setFirebaseUser(null);
       setIsAuthenticated(false);
