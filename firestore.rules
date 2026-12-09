@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Every customer can access only their own financial profile.
+    // Administrative access must be implemented with trusted custom claims
+    // and server-side authorization, never a client-supplied email flag.
+    match /users/{userId} {
+      allow read, create, update, delete: if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    // Deny all other documents unless a future feature adds an explicit rule.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
