@@ -51,7 +51,8 @@ interface WealthContextProps {
   addGoal: (goal: Omit<Goal, 'id' | 'currentAmount' | 'monthlyContribution'>) => void;
   updateGoalAmount: (id: string, amount: number) => void;
   deleteGoal: (id: string) => void;
-  addTransaction: (tx: Omit<Transaction, 'id'>) => void;\n  addTransactions: (txs: Omit<Transaction, 'id'>[]) => void;
+  addTransaction: (tx: Omit<Transaction, 'id'>) => void;
+  addTransactions: (txs: Omit<Transaction, 'id'>[]) => void;
   dismissAlert: (id: string) => void;
   joinChallenge: (challenge: Challenge) => void;
   completeChallenge: (id: string) => void;
