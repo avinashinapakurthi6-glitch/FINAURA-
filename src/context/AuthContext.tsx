@@ -68,6 +68,12 @@ function firebaseUserToDetails(fbUser: FirebaseUser, extra?: Partial<UserDetails
   };
 }
 
+async function firebaseUserToDetailsWithClaims(fbUser: FirebaseUser, extra?: Partial<UserDetails>): Promise<UserDetails> {
+  const details = firebaseUserToDetails(fbUser, extra);
+  const tokenResult = await getIdTokenResult(fbUser);
+  return { ...details, isAdmin: tokenResult.claims.admin === true };
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserDetails | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
@@ -118,7 +124,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const googleSignIn = async (): Promise<boolean> => {
     try {
       const result = await signInWithPopup(auth, googleProvider);
-      const userDetails = firebaseUserToDetails(result.user);
+      const userDetails = await firebaseUserToDetailsWithClaims(result.user);
       setUser(userDetails);
       setFirebaseUser(result.user);
       setIsAuthenticated(true);
