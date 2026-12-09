@@ -67,7 +67,7 @@ export function parseTransactionCsv(csv: string): ImportResult {
     const cells = splitCsvLine(line, delimiter);
     const date = normalizeDate(cells[dateCol] || '');
     const description = (cells[descCol] || '').trim();
-    const parseAmount = (value: string) => Number(value.replace(/[₹,\s]/g, '').replace(/[()]/g, match => match === '(' ? '-' : ''));
+    const parseAmount = (value: string) => Number(value.replace(/[₹,\s]/g, '').replace(/^\\((.*)\\)$/, '-$1'));
     let amount = amountCol >= 0 ? parseAmount(cells[amountCol] || '') : 0;
     if (amountCol < 0) {
       const debit = parseAmount(cells[debitCol] || '0') || 0;
