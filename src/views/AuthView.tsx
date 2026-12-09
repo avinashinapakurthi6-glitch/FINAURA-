@@ -176,7 +176,7 @@ export const AuthView: React.FC = () => {
         mobile: signupMobile,
         riskProfile,
         riskScore: baseScore
-      });
+      }, signupPassword);
 
       if (!success) setAuthError('Registration failed. Try again.');
     } catch (error: any) {
