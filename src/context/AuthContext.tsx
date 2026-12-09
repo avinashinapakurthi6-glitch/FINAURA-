@@ -6,6 +6,7 @@ import {
   signInWithPopup,
   signOut,
   updateProfile,
+  getIdTokenResult,
   type User as FirebaseUser,
 } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
@@ -77,12 +78,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Listen to Firebase auth state changes
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       if (fbUser) {
         // User is signed in
         const storedExtra = localStorage.getItem(`finaura_user_extra_${fbUser.uid}`);
         const extra = storedExtra ? JSON.parse(storedExtra) : {};
-        const userDetails = firebaseUserToDetails(fbUser, extra);
+        const userDetails = await firebaseUserToDetailsWithClaims(fbUser, extra);
         setUser(userDetails);
         setFirebaseUser(fbUser);
         setIsAuthenticated(true);
@@ -101,7 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, pass: string): Promise<boolean> => {
     try {
       const result = await signInWithEmailAndPassword(auth, email, pass);
-      const userDetails = firebaseUserToDetails(result.user);
+      const userDetails = await firebaseUserToDetailsWithClaims(result.user);
       setUser(userDetails);
       setFirebaseUser(result.user);
       setIsAuthenticated(true);
@@ -210,7 +211,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await new Promise((resolve) => setTimeout(resolve, 800));
     // If Firebase has a current user, re-authenticate
     if (auth.currentUser) {
-      const userDetails = firebaseUserToDetails(auth.currentUser);
+      const userDetails = await firebaseUserToDetailsWithClaims(auth.currentUser);
       setUser(userDetails);
       setFirebaseUser(auth.currentUser);
       setIsAuthenticated(true);
@@ -225,11 +226,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
-    signOut(auth).then(() => {
+    const uid = auth.currentUser?.uid;\n    signOut(auth).then(() => {
       setUser(null);
       setFirebaseUser(null);
       setIsAuthenticated(false);
-      localStorage.removeItem('finaura_user_extra');
+      if (uid) localStorage.removeItem(`finaura_user_extra_${uid}`);
     });
   };
 
